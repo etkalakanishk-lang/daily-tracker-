@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<meta name="description" content="A simple daily tracker for workout, food, Excel learning and basketball ball work.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Daily Shortcut Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--line:#29344c;--muted:#9aa8bd;--accent:#70d6a4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:620px;margin:auto;padding:22px 16px 40px}h1{font-size:25px;margin:0}.sub{color:var(--muted);margin:5px 0 20px}
+.progress,.section{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin:14px 0}
+.phead{display:flex;justify-content:space-between;align-items:center;font-weight:650}#pct{font-size:25px;color:var(--accent)}
+.track{height:9px;background:#303b51;border-radius:20px;overflow:hidden;margin:12px 0 7px}#bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+small,.hint{color:var(--muted)}h2{font-size:18px;margin:0 0 12px}
+label{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #263149;cursor:pointer}label:first-of-type{border-top:0}
+input[type=checkbox]{width:21px;height:21px;accent-color:var(--accent);flex:none}label.done span{text-decoration:line-through;color:var(--muted)}
+textarea{width:100%;min-height:85px;background:#0e1628;border:1px solid var(--line);border-radius:12px;color:white;padding:12px;font:inherit}
+button{border:1px solid var(--line);background:#202b40;color:white;padding:11px 15px;border-radius:12px;font:inherit;cursor:pointer}
+.actions{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:16px}
+</style>
+</head>
+<body><main>
+<h1>Daily Shortcut</h1><p class="sub">Workout · Essential foods · Skill development · Basketball ball work</p>
+<div class="progress"><div class="phead"><span>Today's progress</span><strong id="pct">0%</strong></div><div class="track"><div id="bar"></div></div><small id="count">0 of 18 completed</small></div>
+<div id="sections"></div>
+<div class="section"><h2>Daily notes</h2><textarea id="notes" placeholder="What did I improve today?"></textarea><div class="actions"><small>Saved on this device</small><button id="reset">Reset for a new day</button></div></div>
+</main>
+<script>
+const groups=[
+["Workout",["Warm-up and mobility","Strength training","Core and stability","Recovery / stretching"]],
+["Essential foods",["Milk","Curd","Eggs","Almonds","Fruits","Enough water"]],
+["Skill development",["Learn a Microsoft Excel concept","Practice what I learned","Apply it in a small spreadsheet"]],
+["Basketball · Ball work",["Ball handling","Stationary dribbling","Moving dribbling","Weak-hand practice","Shooting / finishing"]]
+];
+const root=document.getElementById('sections');
+groups.forEach((g,gi)=>{const section=document.createElement('section');section.className='section';const h=document.createElement('h2');h.textContent=g[0];section.append(h);
+g[1].forEach((item,ii)=>{const label=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';const span=document.createElement('span');span.textContent=item;label.append(cb,span);section.append(label);cb.addEventListener('change',()=>{label.classList.toggle('done',cb.checked);save();update()})});root.append(section)});
+const notes=document.getElementById('notes');
+function save(){const state={checks:[...document.querySelectorAll('input[type=checkbox]')].map(x=>x.checked),notes:notes.value};try{localStorage.setItem('dailyShortcutTracker',JSON.stringify(state))}catch(e){}}
+function update(){const boxes=[...document.querySelectorAll('input[type=checkbox]')],done=boxes.filter(x=>x.checked).length,p=Math.round(done/boxes.length*100);document.getElementById('pct').textContent=p+'%';document.getElementById('bar').style.width=p+'%';document.getElementById('count').textContent=done+' of '+boxes.length+' completed'}
+try{const saved=JSON.parse(localStorage.getItem('dailyShortcutTracker')||'null');if(saved){document.querySelectorAll('input[type=checkbox]').forEach((x,i)=>{x.checked=!!saved.checks?.[i];x.closest('label').classList.toggle('done',x.checked)});notes.value=saved.notes||''}}catch(e){}
+notes.addEventListener('input',save);update();
+document.getElementById('reset').addEventListener('click',()=>{if(!confirm('Reset all checkboxes and notes for a new day?'))return;document.querySelectorAll('input[type=checkbox]').forEach(x=>{x.checked=false;x.closest('label').classList.remove('done')});notes.value='';save();update()});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+</script>
+</body></html>
